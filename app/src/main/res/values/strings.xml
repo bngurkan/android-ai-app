@@ -1,0 +1,70 @@
+<resources>
+    <string name="app_name">Hakikat</string>
+    <string name="brand_wordmark">HAKİKAT</string>
+    <string name="brand_tagline">Merak ettiğini sor, kaynağını öğren.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_search">Araştır</string>
+    <string name="nav_library">Kütüphane</string>
+    <string name="nav_saved">Kaydedilenler</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- Home -->
+    <string name="home_greeting_title">Merak ettiğini sor.</string>
+    <string name="home_greeting_subtitle">Dinî sorularını güvenilir kaynaklarla araştır.</string>
+    <string name="home_question_placeholder">Aklındaki dinî soruyu buraya yaz…</string>
+    <string name="home_ask_button">Soruyu araştır</string>
+    <string name="home_sample_questions_title">Örnek Sorular</string>
+    <string name="home_explore_title">Keşfet</string>
+    <string name="home_daily_verse_title">Günün Ayeti</string>
+    <string name="home_daily_verse_badge">Doğrulanmış Meal</string>
+
+    <!-- Actions -->
+    <string name="action_save">Kaydet</string>
+    <string name="action_saved">Kaydedildi</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_view_details">Detayları görüntüle</string>
+    <string name="action_view_sources">Kaynakları görüntüle</string>
+    <string name="action_helpful">Cevabı faydalı buldum</string>
+    <string name="action_report_error">Hatalı bilgi bildir</string>
+    <string name="action_retry">Tekrar dene</string>
+    <string name="action_cancel">İptal</string>
+    <string name="action_close">Kapat</string>
+    <string name="action_back">Geri</string>
+    <string name="action_delete">Sil</string>
+    <string name="action_send">Gönder</string>
+
+    <!-- Categories -->
+    <string name="cat_quran">Kur\'an-ı Kerim</string>
+    <string name="cat_quran_desc">114 sure, 30 cüz ve güvenilir meal</string>
+    <string name="cat_hadith">Hadisler</string>
+    <string name="cat_hadith_desc">Kütüb-i Sitte kaynaklı hadis seçkisi</string>
+    <string name="cat_tafsir">Tefsir</string>
+    <string name="cat_tafsir_desc">Meal ve müfessir şerhlerini ayrı incele</string>
+    <string name="cat_fiqh">Fıkıh</string>
+    <string name="cat_fiqh_desc">Mezheplere göre delilli değerlendirme</string>
+
+    <!-- Q&A / Verification -->
+    <string name="qa_no_verified_source">Bu soruya doğrudan cevap veren doğrulanmış bir kaynak tespit edilemedi. Bu nedenle kesin bir dinî hüküm sunulamıyor.</string>
+    <string name="qa_empty_error">Lütfen araştırmak istediğiniz dinî soruyu yazın.</string>
+    <string name="qa_too_long_error">Sorunuz çok uzun. Lütfen 500 karakterin altında, daha net bir şekilde yazın.</string>
+    <string name="qa_disclaimer">Yapay zekâ destekli özet; Kur\'an meali, hadis ve tefsir açıklamaları birbirinden ayrılır. Önemli dinî meselelerde uzman incelemesine başvurun.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Günün Ayeti</string>
+    <string name="notif_channel_desc">Her gün 08.00–22.00 arasında rastgele bir saatte doğrulanmış bir ayet meali gönderir.</string>
+    <string name="notif_daily_title">HAKİKAT – Günün Ayeti</string>
+    <string name="notif_permission_needed">Günlük ayet bildirimlerini almak için bildirim iznine ihtiyaç vardır.</string>
+    <string name="notif_grant_permission">İzin Ver</string>
+
+    <!-- Accessibility -->
+    <string name="cd_notifications">Bildirimler</string>
+    <string name="cd_profile">Profil</string>
+    <string name="cd_search">Araştır</string>
+    <string name="cd_clear">Temizle</string>
+    <string name="cd_bookmark">Kaydet</string>
+    <string name="cd_share">Paylaş</string>
+    <string name="cd_font_size">Yazı boyutu</string>
+    <string name="cd_logo">HAKİKAT logosu</string>
+</resources>

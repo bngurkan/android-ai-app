@@ -1,0 +1,6 @@
+{
+  "name": "Hakikat",
+  "description": "Kapsamlı dinî bilgi ve araştırma platformu: kaynak destekli soru-cevap, Kur'an-ı Kerim, hadis, tefsir, fıkıh ve günlük ayet bildirimleri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

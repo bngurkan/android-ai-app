@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User display name (1..80 chars)." },
+        "email": { "type": "string", "description": "User email address (optional, PII)." },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "BookmarkRecord": {
+      "title": "BookmarkRecord",
+      "description": "Cloud-synced saved item belonging to a user (verse, hadith, question, answer, or fiqh topic).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "itemType": { "type": "string", "enum": ["VERSE", "HADITH", "QUESTION", "ANSWER", "FIQH", "TAFSIR"], "description": "Saved category type." },
+        "refKey": { "type": "string", "description": "Stable reference key for the source item." },
+        "title": { "type": "string", "description": "Short display title." },
+        "subtitle": { "type": "string", "description": "Source attribution line." },
+        "bodyPreview": { "type": "string", "description": "Text snippet preview." },
+        "arabicText": { "type": "string", "description": "Optional Arabic text." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "itemType", "refKey", "title", "subtitle", "bodyPreview", "createdAt", "updatedAt"]
+    },
+    "QuestionRecord": {
+      "title": "QuestionRecord",
+      "description": "Cloud-synced religious question and source-grounded answer record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "questionText": { "type": "string", "description": "User question (3..500 chars)." },
+        "shortAnswer": { "type": "string", "description": "Concise answer summary." },
+        "conclusion": { "type": "string", "description": "Overall assessment." },
+        "sourceRefs": { "type": "string", "description": "Formatted bibliography references." },
+        "verified": { "type": "boolean", "description": "Whether verified corpus sources were attached." },
+        "helpful": { "type": "boolean", "description": "Whether user marked answer helpful." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "questionText", "shortAnswer", "conclusion", "sourceRefs", "verified", "helpful", "createdAt", "updatedAt"]
+    },
+    "ErrorReport": {
+      "title": "ErrorReport",
+      "description": "Inaccurate answer report sent by a signed-in user for editorial/admin review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Reporter UID." },
+        "questionText": { "type": "string", "description": "Reported question." },
+        "answerSnippet": { "type": "string", "description": "Snippet of reported answer." },
+        "reason": { "type": "string", "description": "User explanation of the issue." },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "RESOLVED"], "description": "Moderation status." },
+        "adminNote": { "type": "string", "description": "Optional editorial resolution note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "questionText", "answerSnippet", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "CuratedSource": {
+      "title": "CuratedSource",
+      "description": "Admin-managed verified religious source record (Quran, Hadith, Tafsir, Fiqh, Daily Verse).",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "description": "Admin UID who authored or updated." },
+        "sourceType": { "type": "string", "enum": ["QURAN", "HADITH", "TAFSIR", "FIQH", "DAILY_VERSE"], "description": "Knowledge category." },
+        "title": { "type": "string", "description": "Entry title." },
+        "sourceBook": { "type": "string", "description": "Source work title." },
+        "reference": { "type": "string", "description": "Surah/Ayah or Hadith number." },
+        "arabicText": { "type": "string", "description": "Optional Arabic text." },
+        "turkishText": { "type": "string", "description": "Turkish translation or content." },
+        "licenseInfo": { "type": "string", "description": "Edition/license attribution." },
+        "verified": { "type": "boolean", "description": "Verification status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["authorUid", "sourceType", "title", "sourceBook", "reference", "turkishText", "licenseInfo", "verified", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable editorial/admin action log.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "description": "Admin UID." },
+        "action": { "type": "string", "description": "Action name." },
+        "targetPath": { "type": "string", "description": "Affected document path." },
+        "summary": { "type": "string", "description": "Short description of change." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["actorUid", "action", "targetPath", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile documents isolated per authenticated UID."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "BookmarkRecord" },
+      "description": "User-owned cloud-synced bookmarks."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "QuestionRecord" },
+      "description": "User-owned cloud-synced Q&A history."
+    },
+    "/error_reports/{reportId}": {
+      "schema": { "$ref": "ErrorReport" },
+      "description": "Inaccurate content reports reviewed by admins."
+    },
+    "/curated_sources/{sourceId}": {
+      "schema": { "$ref": "CuratedSource" },
+      "description": "Admin-managed verified religious source entries."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "AuditLog" },
+      "description": "Immutable admin action audit log."
+    }
+  }
+}

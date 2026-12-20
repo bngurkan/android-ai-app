@@ -1,0 +1,245 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'gskuzenlergs@gmail.com'
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.itemType in ['VERSE', 'HADITH', 'QUESTION', 'ANSWER', 'FIQH', 'TAFSIR'] &&
+             data.refKey is string && data.refKey.size() >= 1 && data.refKey.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 200 &&
+             data.bodyPreview is string && data.bodyPreview.size() >= 1 && data.bodyPreview.size() <= 2000 &&
+             (!('arabicText' in data) || (data.arabicText is string && data.arabicText.size() <= 2000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuestion(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.questionText is string && data.questionText.size() >= 3 && data.questionText.size() <= 500 &&
+             data.shortAnswer is string && data.shortAnswer.size() >= 1 && data.shortAnswer.size() <= 4000 &&
+             data.conclusion is string && data.conclusion.size() >= 1 && data.conclusion.size() <= 2500 &&
+             data.sourceRefs is string && data.sourceRefs.size() <= 3000 &&
+             data.verified is bool &&
+             data.helpful is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidErrorReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.questionText is string && data.questionText.size() >= 3 && data.questionText.size() <= 500 &&
+             data.answerSnippet is string && data.answerSnippet.size() >= 1 && data.answerSnippet.size() <= 1500 &&
+             data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 1000 &&
+             data.status in ['OPEN', 'REVIEWED', 'RESOLVED'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCuratedSource(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.sourceType in ['QURAN', 'HADITH', 'TAFSIR', 'FIQH', 'DAILY_VERSE'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+             data.sourceBook is string && data.sourceBook.size() >= 2 && data.sourceBook.size() <= 200 &&
+             data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120 &&
+             (!('arabicText' in data) || (data.arabicText is string && data.arabicText.size() <= 2500)) &&
+             data.turkishText is string && data.turkishText.size() >= 2 && data.turkishText.size() <= 5000 &&
+             data.licenseInfo is string && data.licenseInfo.size() >= 2 && data.licenseInfo.size() <= 300 &&
+             data.verified is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid == request.auth.uid &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+             data.targetPath is string && data.targetPath.size() >= 2 && data.targetPath.size() <= 240 &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Admin Registry (read own only, no client writes) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list, create, update, delete: if false;
+    }
+
+    // --- User Profiles (PII strictly isolated to owner/admin) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // --- User Bookmarks ---
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(bookmarkId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'itemType', 'refKey', 'title', 'subtitle', 'bodyPreview', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'itemType', 'refKey', 'title', 'subtitle', 'bodyPreview', 'arabicText', 'createdAt', 'updatedAt']) &&
+                         isValidBookmark(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(bookmarkId) &&
+                         isOwner(userId) &&
+                         isValidBookmark(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'bodyPreview', 'arabicText', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      // --- User Question History ---
+      match /questions/{questionId} {
+        allow get: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(questionId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'questionText', 'shortAnswer', 'conclusion', 'sourceRefs', 'verified', 'helpful', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'questionText', 'shortAnswer', 'conclusion', 'sourceRefs', 'verified', 'helpful', 'createdAt', 'updatedAt']) &&
+                         isValidQuestion(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(questionId) &&
+                         isOwner(userId) &&
+                         isValidQuestion(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['helpful', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+      }
+    }
+
+    // --- Error Reports (owner creates/reads own; admin moderates all) ---
+    match /error_reports/{reportId} {
+      allow get: if isValidId(reportId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isValidId(reportId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       !('adminNote' in incoming()) &&
+                       incoming().keys().hasAll(['userId', 'questionText', 'answerSnippet', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'questionText', 'answerSnippet', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidErrorReport(incoming());
+
+      allow update: if isValidId(reportId) &&
+                       isAdmin() &&
+                       isValidErrorReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isValidId(reportId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    // --- Curated Verified Sources (admin writes; verified entries readable by signed-in users) ---
+    match /curated_sources/{sourceId} {
+      allow get: if isValidId(sourceId) && (isAdmin() || (isSignedIn() && existing().verified == true));
+      allow list: if isAdmin() || (isSignedIn() && existing().verified == true);
+
+      allow create: if isValidId(sourceId) &&
+                       isAdmin() &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['authorUid', 'sourceType', 'title', 'sourceBook', 'reference', 'turkishText', 'licenseInfo', 'verified', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorUid', 'sourceType', 'title', 'sourceBook', 'reference', 'arabicText', 'turkishText', 'licenseInfo', 'verified', 'createdAt', 'updatedAt']) &&
+                       isValidCuratedSource(incoming());
+
+      allow update: if isValidId(sourceId) &&
+                       isAdmin() &&
+                       isValidCuratedSource(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['sourceType', 'title', 'sourceBook', 'reference', 'arabicText', 'turkishText', 'licenseInfo', 'verified', 'updatedAt']);
+
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+
+    // --- Admin Audit Logs (immutable append-only for admins) ---
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(logId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['actorUid', 'action', 'targetPath', 'summary', 'createdAt']) &&
+                       incoming().keys().hasOnly(['actorUid', 'action', 'targetPath', 'summary', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}
